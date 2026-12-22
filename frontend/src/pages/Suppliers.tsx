@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { API_BASE_URL } from "../auth";
 
 import {
   Truck,
@@ -42,8 +43,6 @@ type SuppliersProps = {
   onGlobalSearchChange?: (value: string) => void;
 };
 
-const API_URL = "https://inventory-sales-management-system-production-a7df.up.railway.app";
-
 function Suppliers({
   globalSearch = "",
   onGlobalSearchChange,
@@ -73,7 +72,7 @@ function Suppliers({
     setError("");
 
     try {
-      const response = await fetch(`${API_URL}/api/suppliers`);
+      const response = await fetch(`${API_BASE_URL}/api/suppliers`);
       if (!response.ok) throw new Error("Failed to fetch suppliers.");
 
       const data = await response.json();
@@ -181,8 +180,8 @@ function Suppliers({
 
     const isEdit = Boolean(editingSupplier);
     const url = isEdit
-      ? `${API_URL}/api/suppliers/${editingSupplier!.supplier_id}`
-      : `${API_URL}/api/suppliers`;
+      ? `${API_BASE_URL}/api/suppliers/${editingSupplier!.supplier_id}`
+      : `${API_BASE_URL}/api/suppliers`;
 
     try {
       const response = await fetch(url, {
@@ -230,7 +229,7 @@ function Suppliers({
     setSuccessMessage("");
 
     try {
-      const response = await fetch(`${API_URL}/api/suppliers/${supplier.supplier_id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/suppliers/${supplier.supplier_id}`, {
         method: "DELETE",
       });
       const data = await response.json();

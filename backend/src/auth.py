@@ -65,3 +65,31 @@ def public_user(user: dict) -> dict:
         "is_active": bool(user["is_active"]),
         "created_at": user["created_at"],
     }
+
+
+# FastAPI dependency for getting current user
+from fastapi import Depends, Header, HTTPException, status
+
+async def get_current_user(authorization: str = Header(None)) -> dict:
+    """Get current user from JWT token in Authorization header"""
+    if not authorization:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authorization header required")
+
+    try:
+        scheme, token = authorization.split()
+        if scheme.lower() != "bearer":
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication scheme")
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authorization header format")
+
+    payload = decode_access_token(token)
+    user_id = int(payload.get("sub", 0))
+    user = get_user_by_id(user_id)
+
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+
+    if not user.get("is_active"):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account is inactive")
+
+    return public_user(user)

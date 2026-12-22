@@ -5,6 +5,8 @@ from pydantic import BaseModel
 from src.product import ProductManager
 from src.supplier import SupplierManager
 from src.purchase import PurchaseManager
+from src.sales import SalesManager
+from src.ml.routes import router as ml_router
 
 
 app = FastAPI(
@@ -14,15 +16,19 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5177"],
+    allow_origins=["http://localhost:5177", "https://inventory-sales-management-system-8.vercel.app"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Include ML routes
+app.include_router(ml_router)
+
 product_manager = ProductManager()
 supplier_manager = SupplierManager()
 purchase_manager = PurchaseManager()
+sales_manager = SalesManager()
 
 
 class ProductCreate(BaseModel):
@@ -64,6 +70,16 @@ class PurchaseItem(BaseModel):
 class PurchaseCreate(BaseModel):
     supplier_id: int
     items: list[PurchaseItem]
+
+
+class SaleItem(BaseModel):
+    product_id: int
+    quantity: int
+
+
+class SaleCreate(BaseModel):
+    customer_name: str | None = None
+    items: list[SaleItem]
 
 
 @app.get("/")
@@ -264,4 +280,48 @@ def create_purchase(purchase: PurchaseCreate):
             "success": False,
             "message": str(error)
         }
+
+
+# =========================================================
+# SALES
+# =========================================================
+
+@app.get("/api/sales")
+def get_sales():
+    sales = sales_manager.get_sales()
+    return {"success": True, "sales": sales or []}
+
+
+@app.get("/api/sales/{sale_id}")
+def get_sale(sale_id: int):
+    sale = sales_manager.get_sale_details(sale_id)
+
+    if sale is None:
+        return {"success": False, "message": "Sale not found."}
+
+    return {"success": True, "sale": sale}
+
+
+@app.post("/api/sales")
+def create_sale(sale: SaleCreate):
+    try:
+        if not sale.items:
+            return {"success": False, "message": "At least one sale item is required."}
+
+        sale_id = sales_manager.create_sale(
+            customer_name=sale.customer_name,
+            items=[item.model_dump() for item in sale.items]
+        )
+
+        if sale_id is False:
+            return {"success": False, "message": "Failed to create sale."}
+
+        return {
+            "success": True,
+            "message": "Sale created successfully",
+            "sale_id": sale_id
+        }
+
+    except Exception as error:
+        return {"success": False, "message": str(error)}
 

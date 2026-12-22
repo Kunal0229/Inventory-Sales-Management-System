@@ -1,2 +1,8 @@
 python -m venv venv
+
 .\venv\Scripts\Activate.ps1
+
+npm --prefix frontend run dev
+
+
+python -m uvicorn src.api:app --reload

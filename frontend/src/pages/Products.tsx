@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatCurrency, type AppSettings } from "../settings";
+import { API_BASE_URL } from "../auth";
 
 import {
   Package,
@@ -105,7 +106,7 @@ function Products({ appSettings, onLowStockCountChange }: ProductsProps) {
     try {
 
       const response = await fetch(
-        "https://inventory-sales-management-system-production-a7df.up.railway.app/api/products"
+        `${API_BASE_URL}/api/products`
       );
 
       if (!response.ok) {
@@ -448,7 +449,7 @@ function Products({ appSettings, onLowStockCountChange }: ProductsProps) {
 
       const response =
         await fetch(
-          "https://inventory-sales-management-system-production-a7df.up.railway.app/api/products",
+          `${API_BASE_URL}/api/products`,
           {
             method: "POST",
 
@@ -617,7 +618,7 @@ function Products({ appSettings, onLowStockCountChange }: ProductsProps) {
 
         const response =
           await fetch(
-            `https://inventory-sales-management-system-production-a7df.up.railway.app/api/products/${editingProduct.product_id}`,
+            `${API_BASE_URL}/api/products/${editingProduct.product_id}`,
             {
               method: "PUT",
 
@@ -727,7 +728,7 @@ function Products({ appSettings, onLowStockCountChange }: ProductsProps) {
 
         const response =
           await fetch(
-            `https://inventory-sales-management-system-production-a7df.up.railway.app/api/products/${product.product_id}`,
+            `${API_BASE_URL}/api/products/${product.product_id}`,
             {
               method: "DELETE",
             }

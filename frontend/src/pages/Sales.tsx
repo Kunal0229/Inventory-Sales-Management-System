@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { emitNotification, formatCurrency, formatDateTime, type AppSettings } from "../settings";
+import { API_BASE_URL } from "../auth";
 import {
   AlertCircle,
   CalendarDays,
@@ -58,8 +59,6 @@ type SalesProps = {
   appSettings: AppSettings;
 };
 
-const API_BASE = "https://inventory-sales-management-system-production-a7df.up.railway.app";
-
 function Sales({ globalSearch = "", appSettings }: SalesProps) {
   const [sales, setSales] = useState<Sale[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -86,8 +85,8 @@ function Sales({ globalSearch = "", appSettings }: SalesProps) {
       setLoading(true);
 
       const [salesResponse, productsResponse] = await Promise.all([
-        fetch(`${API_BASE}/api/sales`),
-        fetch(`${API_BASE}/api/products`),
+        fetch(`${API_BASE_URL}/api/sales`),
+        fetch(`${API_BASE_URL}/api/products`),
       ]);
 
       const salesData = await salesResponse.json();
@@ -222,7 +221,7 @@ function Sales({ globalSearch = "", appSettings }: SalesProps) {
     try {
       setSaving(true);
 
-      const response = await fetch(`${API_BASE}/api/sales`, {
+      const response = await fetch(`${API_BASE_URL}/api/sales`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -255,7 +254,7 @@ function Sales({ globalSearch = "", appSettings }: SalesProps) {
 
   const viewDetails = async (saleId: number) => {
     try {
-      const response = await fetch(`${API_BASE}/api/sales/${saleId}`);
+      const response = await fetch(`${API_BASE_URL}/api/sales/${saleId}`);
       const data = await response.json();
 
       if (!data.success) {

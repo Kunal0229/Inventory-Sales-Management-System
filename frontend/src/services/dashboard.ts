@@ -1,5 +1,4 @@
-const API_BASE =
-  "https://inventory-sales-management-system-production-a7df.up.railway.app";
+import { API_BASE_URL } from "../auth";
 
 export type DashboardProduct = {
   product_id: number;
@@ -48,10 +47,10 @@ export async function fetchDashboardData(): Promise<DashboardData> {
     purchasesResponse,
     suppliersResponse,
   ] = await Promise.all([
-    fetch(`${API_BASE}/api/products`),
-    fetch(`${API_BASE}/api/sales`),
-    fetch(`${API_BASE}/api/purchases`),
-    fetch(`${API_BASE}/api/suppliers`),
+    fetch(`${API_BASE_URL}/api/products`),
+    fetch(`${API_BASE_URL}/api/sales`),
+    fetch(`${API_BASE_URL}/api/purchases`),
+    fetch(`${API_BASE_URL}/api/suppliers`),
   ]);
 
   if (

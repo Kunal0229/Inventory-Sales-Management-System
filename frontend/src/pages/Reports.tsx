@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatCurrency, formatDate, formatDateTime, type AppSettings } from "../settings";
+import { API_BASE_URL } from "../auth";
 import {
   AlertTriangle,
   BarChart3,
@@ -61,8 +62,6 @@ type ReportsProps = {
   appSettings: AppSettings;
 };
 
-const API_BASE = "https://inventory-sales-management-system-production-a7df.up.railway.app";
-
 function Reports({ globalSearch = "", appSettings }: ReportsProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
@@ -85,9 +84,9 @@ function Reports({ globalSearch = "", appSettings }: ReportsProps) {
 
       const [productsResponse, salesResponse, purchasesResponse] =
         await Promise.all([
-          fetch(`${API_BASE}/api/products`),
-          fetch(`${API_BASE}/api/sales`),
-          fetch(`${API_BASE}/api/purchases`),
+          fetch(`${API_BASE_URL}/api/products`),
+          fetch(`${API_BASE_URL}/api/sales`),
+          fetch(`${API_BASE_URL}/api/purchases`),
         ]);
 
       const [productsData, salesData, purchasesData] = await Promise.all([
@@ -268,8 +267,8 @@ function Reports({ globalSearch = "", appSettings }: ReportsProps) {
 
       const endpoint =
         type === "sale"
-          ? `${API_BASE}/api/sales/${id}`
-          : `${API_BASE}/api/purchases/${id}`;
+          ? `${API_BASE_URL}/api/sales/${id}`
+          : `${API_BASE_URL}/api/purchases/${id}`;
 
       const response = await fetch(endpoint);
       const data = await response.json();

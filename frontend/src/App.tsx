@@ -8,7 +8,14 @@ import SettingsPage from "./pages/SettingsPage";
 import ProfilePage from "./pages/Profile";
 import LoginPage from "./pages/Login";
 import RegisterPage from "./pages/Register";
-import { clearToken, getCurrentUser, getToken, type AuthUser } from "./auth";
+import AIInventory from "./pages/AIInventory";
+import {
+  API_BASE_URL,
+  clearToken,
+  getCurrentUser,
+  getToken,
+  type AuthUser,
+} from "./auth";
 import {
   fetchDashboardData,
   type DashboardData,
@@ -35,6 +42,7 @@ import {
   ArrowDownRight,
   AlertTriangle,
   Boxes,
+  Brain,
 } from "lucide-react";
 
 
@@ -186,7 +194,7 @@ function App() {
       }
 
       try {
-        const response = await fetch("https://inventory-sales-management-system-production-a7df.up.railway.app/api/products");
+        const response = await fetch(`${API_BASE_URL}/api/products`);
         const data = await response.json();
         const products = data.products || [];
         const count = products.filter(
@@ -363,6 +371,16 @@ function App() {
             }}
           />
 
+          <NavItem
+            icon={<Brain size={19} />}
+            label="AI Intelligence"
+            active={activePage === "ai-inventory"}
+            onClick={() => {
+              setActivePage("ai-inventory");
+              setNotificationOpen(false);
+            }}
+          />
+
           <div className="my-5 border-t border-white/10" />
 
           <NavItem
@@ -427,11 +445,13 @@ function App() {
                       ? "Sales"
                       : activePage === "reports"
                         ? "Reports"
-                        : activePage === "settings"
-                          ? "Settings"
-                          : activePage === "profile"
-                            ? "Profile"
-                            : "Dashboard"}
+                        : activePage === "ai-inventory"
+                          ? "AI Intelligence"
+                          : activePage === "settings"
+                            ? "Settings"
+                            : activePage === "profile"
+                              ? "Profile"
+                              : "Dashboard"}
             </h2>
 
           </div>
@@ -463,9 +483,11 @@ function App() {
                       ? "Search sales..."
                       : activePage === "reports"
                         ? "Search reports..."
-                        : activePage === "settings"
-                          ? "Search settings..."
-                          : "Search products..."
+                        : activePage === "ai-inventory"
+                          ? "Search AI insights..."
+                          : activePage === "settings"
+                            ? "Search settings..."
+                            : "Search products..."
                 }
                 className="w-40 bg-transparent text-sm outline-none placeholder:text-slate-500"
               />
@@ -653,6 +675,16 @@ function App() {
               globalSearch={globalSearch}
               appSettings={appSettings}
             />
+
+          </section>
+
+        ) : activePage === "ai-inventory" ? (
+
+          /* AI INVENTORY INTELLIGENCE PAGE */
+
+          <section className="p-8">
+
+            <AIInventory appSettings={appSettings} />
 
           </section>
 

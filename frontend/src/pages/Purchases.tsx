@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { emitNotification, formatCurrency, formatDateTime, type AppSettings } from "../settings";
+import { API_BASE_URL } from "../auth";
 import {
   AlertTriangle,
   CalendarDays,
@@ -64,8 +65,6 @@ type PurchasesProps = {
   appSettings: AppSettings;
 };
 
-const API = "https://inventory-sales-management-system-production-a7df.up.railway.app/api";
-
 function Purchases({
   globalSearch = "",
   onGlobalSearchChange,
@@ -112,9 +111,9 @@ function Purchases({
     try {
       const [purchaseResponse, supplierResponse, productResponse] =
         await Promise.all([
-          fetch(`${API}/purchases`),
-          fetch(`${API}/suppliers`),
-          fetch(`${API}/products`),
+          fetch(`${API_BASE_URL}/api/purchases`),
+          fetch(`${API_BASE_URL}/api/suppliers`),
+          fetch(`${API_BASE_URL}/api/products`),
         ]);
 
       if (!purchaseResponse.ok) {
@@ -316,7 +315,7 @@ function Purchases({
     setSubmitting(true);
 
     try {
-      const response = await fetch(`${API}/purchases`, {
+      const response = await fetch(`${API_BASE_URL}/api/purchases`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -375,7 +374,7 @@ function Purchases({
 
     try {
       const response = await fetch(
-        `${API}/purchases/${purchaseId}`
+        `${API_BASE_URL}/api/purchases/${purchaseId}`
       );
 
       const data = await response.json();
