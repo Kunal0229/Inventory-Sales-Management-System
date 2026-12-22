@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { API_BASE_URL as API_URL } from "../config";
 
 import {
   Truck,
@@ -42,7 +43,7 @@ type SuppliersProps = {
   onGlobalSearchChange?: (value: string) => void;
 };
 
-const API_URL = "https://inventory-sales-management-system-production-a7df.up.railway.app";
+
 
 function Suppliers({
   globalSearch = "",

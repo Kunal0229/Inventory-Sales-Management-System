@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_BASE_URL } from "./config";
 import Products from "./pages/Products";
 import Suppliers from "./pages/Suppliers";
 import Purchases from "./pages/Purchases";
@@ -186,7 +187,7 @@ function App() {
       }
 
       try {
-        const response = await fetch("https://inventory-sales-management-system-production-a7df.up.railway.app/api/products");
+        const response = await fetch(`${API_BASE_URL}/api/products`);
         const data = await response.json();
         const products = data.products || [];
         const count = products.filter(

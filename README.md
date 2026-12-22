@@ -23,8 +23,8 @@
 </p>
 
 <p>
-    <a href="https://resourceful-radiance-production-0f74.up.railway.app">
-        <img src="https://img.shields.io/badge/🚀_Live_Demo-Open_Application-8B5CF6?style=for-the-badge" alt="Live Demo">
+    <a href="https://inventory-sales-management-system-ymm2.onrender.com">
+        <img src="https://img.shields.io/badge/⚙️_Backend_API-Open_Docs-8B5CF6?style=for-the-badge" alt="Live Demo">
     </a>
 </p>
 
@@ -627,14 +627,14 @@ python -m uvicorn src.api:app --reload
 Backend:
 
 ```text
-https://inventory-sales-management-system-production-a7df.up.railway.app
+https://inventory-sales-management-system-ymm2.onrender.com
 
 ```
 
 FastAPI Swagger documentation:
 
 ```text
-https://inventory-sales-management-system-production-a7df.up.railway.app
+https://inventory-sales-management-system-ymm2.onrender.com
 /docs
 ```
 
