@@ -8,6 +8,4 @@
       "destination": "/index.html"
     }
   ]
-  // VITE_API_BASE_URL must be set in Vercel Project Settings > Environment Variables
-  // Do not hardcode production URLs here
 }
