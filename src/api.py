@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI, Header, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -30,7 +32,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1):\d+$",
     allow_origins=[
-        "https://resourceful-radiance-production-0f74.up.railway.app"
+        origin.strip()
+        for origin in os.getenv("FRONTEND_ORIGIN", "").split(",")
+        if origin.strip()
     ],
     allow_credentials=True,
     allow_methods=["*"],
