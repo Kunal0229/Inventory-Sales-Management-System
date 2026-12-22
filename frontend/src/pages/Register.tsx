@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Package, UserRound } from "lucide-react";
-import { API_BASE_URL, setToken } from "../auth";
+import { setToken } from "../auth";
+import { API_BASE_URL } from "../config";
 import { AuthShell } from "./Login";
 
 type RegisterProps = { onSuccess: () => void; onSignIn: () => void };

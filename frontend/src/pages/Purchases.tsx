@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { emitNotification, formatCurrency, formatDateTime, type AppSettings } from "../settings";
-import { API_BASE_URL } from "../auth";
+import { API_BASE_URL } from "../config";
 import {
   AlertTriangle,
   CalendarDays,
@@ -64,6 +64,8 @@ type PurchasesProps = {
   onGlobalSearchChange?: (value: string) => void;
   appSettings: AppSettings;
 };
+
+const API = `${API_BASE_URL}/api`;
 
 function Purchases({
   globalSearch = "",

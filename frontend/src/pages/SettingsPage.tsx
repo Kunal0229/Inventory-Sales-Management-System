@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { DEFAULT_APP_SETTINGS, loadSettings, saveSettings, type AppSettings } from "../settings";
-import { API_BASE_URL } from "../auth";
+import { API_BASE_URL } from "../config";
 import {
   Bell,
   Check,

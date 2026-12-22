@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatCurrency, type AppSettings } from "../settings";
-import { API_BASE_URL } from "../auth";
+import { API_BASE_URL } from "../config";
 
 import {
   Package,
