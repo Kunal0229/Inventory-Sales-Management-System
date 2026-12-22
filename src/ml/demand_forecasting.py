@@ -120,18 +120,18 @@ class DemandForecaster:
             # No model exists, try to train
             train_result = self.train_product_model(product_id, days_back)
             if not train_result.get('success'):
-                return self._fallback_forecast(product_id, horizon, train_result.get('error'))
+                return self._fallback_forecast(product_id, horizon, days_back, train_result.get('error'))
             best_model_info = get_best_model_for_product(product_id, self.model_dir)
 
         if best_model_info is None:
-            return self._fallback_forecast(product_id, horizon, "Model training failed")
+            return self._fallback_forecast(product_id, horizon, days_back, "Model training failed")
 
         model_name, model = best_model_info
 
         # Get historical data for feature creation
         df = self._prepare_product_data(product_id, days_back)
         if df is None:
-            return self._fallback_forecast(product_id, horizon, "Insufficient historical data")
+            return self._fallback_forecast(product_id, horizon, days_back, "Insufficient historical data")
 
         # Create forecast features
         forecast_df = create_forecast_features(df, horizon)
@@ -152,7 +152,7 @@ class DemandForecaster:
             predictions = model.predict(X_forecast)
             predictions = np.maximum(predictions, 0)  # No negative demand
         except Exception as e:
-            return self._fallback_forecast(product_id, horizon, f"Prediction error: {str(e)}")
+            return self._fallback_forecast(product_id, horizon, days_back, f"Prediction error: {str(e)}")
 
         # Get historical actuals for comparison
         historical = df[['date', 'quantity_sold']].tail(30).to_dict('records')
@@ -177,6 +177,8 @@ class DemandForecaster:
             'summary': {
                 'total_predicted_demand': total_predicted,
                 'avg_daily_predicted': float(np.mean(predictions)),
+                'min_predicted': float(np.min(predictions)),
+                'max_predicted': float(np.max(predictions)),
                 'avg_daily_historical': avg_daily_demand,
                 'historical_period_days': 30
             },
@@ -236,10 +238,10 @@ class DemandForecaster:
             'products': results
         }
 
-    def _fallback_forecast(self, product_id: int, horizon: int, reason: str) -> dict:
+    def _fallback_forecast(self, product_id: int, horizon: int, days_back: int, reason: str) -> dict:
         """Generate simple fallback forecast when ML fails"""
         # Get recent sales for simple average
-        df = get_product_sales_history(product_id, 90)
+        df = get_product_sales_history(product_id, days_back)
         if df.empty:
             avg_demand = 0
         else:
@@ -263,6 +265,8 @@ class DemandForecaster:
             'summary': {
                 'total_predicted_demand': float(np.sum(predictions)),
                 'avg_daily_predicted': avg_demand,
+                'min_predicted': avg_demand,
+                'max_predicted': avg_demand,
                 'avg_daily_historical': avg_demand,
                 'historical_period_days': 30
             },

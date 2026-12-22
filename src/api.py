@@ -9,6 +9,7 @@ from src.supplier import SupplierManager
 from src.purchase import PurchaseManager
 from src.sales import SalesManager
 from src.database import Database
+from src.ml.routes import router as ml_router
 
 from backend.src.auth import (
     create_access_token,
@@ -28,18 +29,22 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# CORS configuration for both local development and Vercel deployment
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1):\d+$",
     allow_origins=[
         origin.strip()
-        for origin in os.getenv("FRONTEND_ORIGIN", "").split(",")
+        for origin in os.getenv("FRONTEND_ORIGIN", "https://inventory-sales-management-system-8.vercel.app").split(",")
         if origin.strip()
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Include ML routes
+app.include_router(ml_router)
 
 product_manager = ProductManager()
 supplier_manager = SupplierManager()
@@ -291,10 +296,6 @@ def create_purchase(purchase: PurchaseCreate):
 # =========================
 # SALES API
 # =========================
-
-from src.sales import SalesManager
-
-sales_manager = SalesManager()
 
 
 class SaleItem(BaseModel):

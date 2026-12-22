@@ -144,30 +144,51 @@ def prepare_training_data(
 
 
 def get_products_with_sales(min_sales: int = 1) -> list[dict]:
-    """Get list of products that have sales history"""
+    """Get list of products that have sales history (or all products if min_sales=0)"""
     db = Database()
 
-    query = """
-        SELECT
-            p.product_id,
-            p.name,
-            p.category,
-            p.price,
-            p.quantity as current_stock,
-            p.reorder_level,
-            COUNT(si.sale_item_id) as sale_count,
-            SUM(si.quantity) as total_qty_sold,
-            MIN(s.sale_date) as first_sale,
-            MAX(s.sale_date) as last_sale
-        FROM products p
-        LEFT JOIN sale_items si ON p.product_id = si.product_id
-        LEFT JOIN sales s ON si.sale_id = s.sale_id
-        GROUP BY p.product_id, p.name, p.category, p.price, p.quantity, p.reorder_level
-        HAVING total_qty_sold >= %s OR total_qty_sold IS NOT NULL
-        ORDER BY total_qty_sold DESC
-    """
-
-    rows = db.execute(query, (min_sales,), fetch=True)
+    if min_sales > 0:
+        query = """
+            SELECT
+                p.product_id,
+                p.name,
+                p.category,
+                p.price,
+                p.quantity as current_stock,
+                p.reorder_level,
+                COUNT(si.sale_item_id) as sale_count,
+                SUM(si.quantity) as total_qty_sold,
+                MIN(s.sale_date) as first_sale,
+                MAX(s.sale_date) as last_sale
+            FROM products p
+            LEFT JOIN sale_items si ON p.product_id = si.product_id
+            LEFT JOIN sales s ON si.sale_id = s.sale_id
+            GROUP BY p.product_id, p.name, p.category, p.price, p.quantity, p.reorder_level
+            HAVING total_qty_sold >= %s
+            ORDER BY total_qty_sold DESC
+        """
+        rows = db.execute(query, (min_sales,), fetch=True)
+    else:
+        # Return all products, including those with no sales
+        query = """
+            SELECT
+                p.product_id,
+                p.name,
+                p.category,
+                p.price,
+                p.quantity as current_stock,
+                p.reorder_level,
+                COUNT(si.sale_item_id) as sale_count,
+                COALESCE(SUM(si.quantity), 0) as total_qty_sold,
+                MIN(s.sale_date) as first_sale,
+                MAX(s.sale_date) as last_sale
+            FROM products p
+            LEFT JOIN sale_items si ON p.product_id = si.product_id
+            LEFT JOIN sales s ON si.sale_id = s.sale_id
+            GROUP BY p.product_id, p.name, p.category, p.price, p.quantity, p.reorder_level
+            ORDER BY total_qty_sold DESC
+        """
+        rows = db.execute(query, fetch=True)
     return rows or []
 
 

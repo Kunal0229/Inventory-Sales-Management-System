@@ -194,8 +194,8 @@ async def get_reorder_recommendations(
                 'recommended_quantity': product['recommendation']['recommended_reorder_quantity'],
                 'reasoning': product['recommendation']['reasoning'],
                 'avg_daily_demand': product['demand_forecast']['avg_daily_demand'],
-                'price': product.get('price'),
-                'estimated_cost': round(product['recommendation']['recommended_reorder_quantity'] * (product.get('price') or 0), 2)
+                'price': float(product.get('price') or 0),
+                'estimated_cost': round(product['recommendation']['recommended_reorder_quantity'] * float(product.get('price') or 0), 2)
             })
 
     # Sort by risk level priority and days until stockout

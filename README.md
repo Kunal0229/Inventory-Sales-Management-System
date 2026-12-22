@@ -6,15 +6,18 @@
 
 <p>
   <img src="https://img.shields.io/badge/Python-3.13+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/FastAPI-0.1+-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/FastAPI-0.115.0-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/React-TypeScript-3178C6?style=for-the-badge&logo=react&logoColor=white" alt="React TypeScript">
   <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL">
+  <img src="https://img.shields.io/badge/scikit--learn-1.6.1-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white" alt="scikit-learn">
+  <img src="https://img.shields.io/badge/XGBoost-3.0.2-EC3D3D?style=for-the-badge&logo=xgboost&logoColor=white" alt="XGBoost">
 </p>
 
 <p>
   <img src="https://img.shields.io/badge/Vite-React-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite">
   <img src="https://img.shields.io/badge/Tailwind_CSS-3+-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
   <img src="https://img.shields.io/badge/Lucide-Icons-F56565?style=for-the-badge&logo=lucide&logoColor=white" alt="Lucide">
+  <img src="https://img.shields.io/badge/Recharts-2.15.0-FF6B35?style=for-the-badge&logo=recharts&logoColor=white" alt="Recharts">
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License">
 </p>
 
@@ -242,6 +245,51 @@ The reporting section provides access to business transaction data.
 
 ---
 
+# 🤖 AI-Powered Inventory Intelligence
+
+The system includes a complete AI/ML module for demand forecasting and inventory optimization.
+
+### Demand Forecasting
+
+- **Time-series forecasting** using lag features, rolling averages, and cyclical encoding
+- **Multiple models**: RandomForest, GradientBoosting, Ridge Regression, XGBoost
+- **Automatic model selection** based on cross-validation performance (TimeSeriesSplit)
+- **Forecast horizons**: 7, 14, 30 days (configurable up to 90 days)
+- **Model evaluation metrics**: MAE, RMSE, WAPE, MAPE, SMAPE
+- **Graceful fallback**: Moving average when insufficient history for ML training
+
+### Inventory Optimization
+
+- **Safety Stock Calculation**: Z × σ × √L (95% service level by default)
+- **Reorder Point**: Average Daily Demand × Lead Time + Safety Stock
+- **Days Until Stockout**: Current Stock / Predicted Daily Demand
+- **Risk Levels**: Critical (≤0 days), High (≤7), Medium (≤14), Low (≤30), None (>30)
+- **Reorder Recommendations**: Prioritized by risk level and urgency
+
+### AI Dashboard (4-Tab Interface)
+
+1. **Forecast Tab**: Product selector, horizon control, interactive charts with historical actuals vs predictions
+2. **Risk Tab**: Inventory health table with risk badges, days until stockout, stock vs reorder point
+3. **Reorder Tab**: Prioritized reorder list with estimated costs, filtering by risk level
+4. **Models Tab**: Trained model registry with CV scores, test metrics, and retrain triggers
+
+### FastAPI ML Endpoints (9 endpoints)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/ml/forecast/{product_id}` | Get demand forecast for a product |
+| GET | `/api/ml/forecasts` | Get forecasts for all products |
+| POST | `/api/ml/inventory-risk` | Analyze single product inventory risk |
+| GET | `/api/ml/inventory-risk` | Analyze all products inventory risk |
+| GET | `/api/ml/reorder-recommendations` | Get prioritized reorder recommendations |
+| GET | `/api/ml/models` | List all saved ML models |
+| GET | `/api/ml/model-metrics/{product_id}` | Get model evaluation metrics |
+| POST | `/api/ml/train` | Retrain all models (admin only) |
+| POST | `/api/ml/train/{product_id}` | Train model for specific product (admin only) |
+| GET | `/api/ml/health` | ML service health check |
+
+---
+
 # 🔐 Authentication & User Management
 
 The application includes a complete authentication flow.
@@ -291,9 +339,11 @@ Authenticated API Requests
 │                                               │
 │        React + TypeScript + Vite              │
 │        Tailwind CSS + Lucide React            │
+│        Recharts (Visualizations)              │
 │                                               │
 │  Dashboard | Products | Suppliers | Sales     │
-│  Purchases | Reports | Settings | Profile     │
+│  Purchases | Reports | AI Intelligence        │
+│  Settings | Profile                           │
 └───────────────────────┬───────────────────────┘
                         │
                         │ REST API / JSON
@@ -305,9 +355,11 @@ Authenticated API Requests
 │                                               │
 │  Product API | Supplier API | Purchase API    │
 │  Sales API   | Reports API   | Auth API       │
+│  ML API      | Demand Forecasting | Inventory │
+│              | Optimization                 │
 └───────────────────────┬───────────────────────┘
                         │
-                        │ SQL
+                        │ SQL + Model Files
                         ▼
 ┌───────────────────────────────────────────────┐
 │                  DATABASE                     │
@@ -316,6 +368,7 @@ Authenticated API Requests
 │                                               │
 │ Products | Suppliers | Purchases | Sales      │
 │ Purchase Items | Sale Items | Users           │
+│ ML Models (joblib) | Metadata (JSON)          │
 └───────────────────────────────────────────────┘
 ```
 
@@ -453,6 +506,21 @@ This prevents the application from creating a sale that exceeds available invent
 | POST | `/api/auth/change-password` | Change password |
 | POST | `/api/auth/logout` | Sign out |
 
+## ML Inventory Intelligence
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/ml/forecast/{product_id}` | Get demand forecast for a product |
+| GET | `/api/ml/forecasts` | Get forecasts for all products |
+| POST | `/api/ml/inventory-risk` | Analyze single product inventory risk |
+| GET | `/api/ml/inventory-risk` | Analyze all products inventory risk |
+| GET | `/api/ml/reorder-recommendations` | Get prioritized reorder recommendations |
+| GET | `/api/ml/models` | List all saved ML models |
+| GET | `/api/ml/model-metrics/{product_id}` | Get model evaluation metrics |
+| POST | `/api/ml/train` | Retrain all models (admin only) |
+| POST | `/api/ml/train/{product_id}` | Train model for specific product (admin only) |
+| GET | `/api/ml/health` | ML service health check |
+
 ---
 
 # 🛠️ Tech Stack
@@ -476,6 +544,10 @@ This prevents the application from creating a sale that exceeds available invent
 - **python-dotenv**
 - **PyJWT**
 - **pwdlib / Argon2**
+- **scikit-learn** (RandomForest, GradientBoosting, Ridge, TimeSeriesSplit)
+- **XGBoost** (Gradient boosting for demand forecasting)
+- **pandas / numpy** (Data processing & feature engineering)
+- **joblib** (Model persistence)
 
 ### Database
 
@@ -517,15 +589,22 @@ Inventory-Sales-Management-System/
 │   │   │   ├── Purchases.tsx
 │   │   │   ├── Sales.tsx
 │   │   │   ├── Reports.tsx
-│   │   │   └── SettingsPage.tsx
+│   │   │   ├── SettingsPage.tsx
+│   │   │   └── AIInventory.tsx
+│   │   │
+│   │   ├── services/
+│   │   │   ├── dashboard.ts
+│   │   │   └── ml.ts
 │   │   │
 │   │   ├── App.tsx
 │   │   ├── auth.ts
+│   │   ├── config.ts
 │   │   ├── settings.ts
 │   │   ├── App.css
 │   │   └── index.css
 │   │
 │   ├── package.json
+│   ├── vercel.json
 │   └── vite.config.ts
 │
 ├── src/
@@ -534,9 +613,23 @@ Inventory-Sales-Management-System/
 │   ├── product.py
 │   ├── supplier.py
 │   ├── purchase.py
-│   └── sales.py
+│   ├── sales.py
+│   └── ml/
+│       ├── __init__.py
+│       ├── routes.py
+│       ├── demand_forecasting.py
+│       ├── inventory_optimization.py
+│       ├── feature_engineering.py
+│       ├── model_evaluation.py
+│       ├── model_persistence.py
+│       └── data_preparation.py
 │
-├── .env
+├── tests/
+│   └── test_ml.py
+│
+├── .env.example
+├── render.yaml
+├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
@@ -577,7 +670,17 @@ source venv/bin/activate
 ## 3️⃣ Install backend dependencies
 
 ```bash
-pip install fastapi uvicorn mysql-connector-python python-dotenv PyJWT "pwdlib[argon2]"
+pip install -r requirements.txt
+```
+
+Or install core dependencies:
+```bash
+pip install fastapi==0.115.0 uvicorn mysql-connector-python python-dotenv PyJWT==2.9.0 "pwdlib[argon2]==2.2.0"
+```
+
+ML dependencies (included in requirements.txt):
+```bash
+pip install scikit-learn==1.6.1 xgboost==3.0.2 pandas==3.0.6 numpy==2.5.3 joblib==1.4.2
 ```
 
 ---
@@ -602,17 +705,33 @@ localhost:3306
 
 ## 5️⃣ Configure environment variables
 
-Create a `.env` file in the project root:
+Create a `.env` file in the project root (see `.env.example` for all options):
 
 ```env
+# Database Configuration (MySQL/TiDB)
 DB_HOST=localhost
 DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=your_mysql_password
 DB_NAME=inventory_db
 
-JWT_SECRET_KEY=your_secure_random_secret
+# For TiDB Cloud with SSL:
+# DB_HOST=your-cluster.tidbcloud.com
+# DB_PORT=4000
+# DB_SSL_CA=/path/to/ca.pem
+
+# JWT Authentication
+JWT_SECRET_KEY=your_secure_random_secret_min_32_chars
 JWT_EXPIRE_MINUTES=60
+
+# Frontend Origin (for CORS)
+FRONTEND_ORIGIN=http://localhost:5177,https://your-frontend.vercel.app
+
+# ML Configuration
+ML_MODEL_PATH=./models
+ML_MIN_HISTORY_DAYS=14
+DEFAULT_LEAD_TIME_DAYS=7
+SAFETY_STOCK_Z_SCORE=1.65
 ```
 
 ⚠️ Never commit your real `.env` file to GitHub.
@@ -683,6 +802,14 @@ Verify Stock Decrease
 Check Reports
    ↓
 Check Low Stock
+   ↓
+AI Intelligence → Forecast (view predictions)
+   ↓
+AI Intelligence → Risk (view inventory health)
+   ↓
+AI Intelligence → Reorder (view recommendations)
+   ↓
+AI Intelligence → Models (view trained models)
    ↓
 Update Profile
 ```
@@ -822,15 +949,16 @@ Possible future improvements include:
 - 📦 Barcode / QR code support
 - 🧾 Invoice generation
 - 📄 PDF report export
-- 📊 Advanced analytics dashboard
 - 📧 Automated email notifications
-- 🔔 Automated low-stock alerts
-- 👥 Role-based access control
+- 🔔 Automated low-stock alerts (scheduler/cron)
+- 👥 Role-based access control (beyond admin/user)
 - 📱 Mobile-friendly PWA experience
-- ☁️ Cloud deployment
-- 🧪 Automated unit and API testing
+- ☁️ Cloud deployment (Render + Vercel configured)
+- 🧪 Automated API integration testing
 - 🐳 Docker support
-- 📈 Advanced inventory forecasting
+- 🔄 Automated model retraining scheduler
+- 📊 A/B testing for forecast models
+- 🌐 Multi-language support
 
 ---
 

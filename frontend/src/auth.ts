@@ -8,6 +8,7 @@ export type AuthUser = {
 };
 
 import { API_BASE_URL } from "./config";
+export { API_BASE_URL } from "./config";
 const TOKEN_KEY = "inventory-pro-auth-token";
 const REMEMBER_KEY = "inventory-pro-remember";
 

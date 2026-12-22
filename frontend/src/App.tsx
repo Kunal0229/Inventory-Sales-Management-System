@@ -11,7 +11,6 @@ import LoginPage from "./pages/Login";
 import RegisterPage from "./pages/Register";
 import AIInventory from "./pages/AIInventory";
 import {
-  API_BASE_URL,
   clearToken,
   getCurrentUser,
   getToken,

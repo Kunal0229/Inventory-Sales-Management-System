@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { emitNotification, formatCurrency, formatDateTime, type AppSettings } from "../settings";
-import { API_BASE_URL as API_BASE } from "../config";
+import { API_BASE_URL } from "../config";
 import {
   AlertCircle,
   CalendarDays,
