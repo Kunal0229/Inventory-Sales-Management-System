@@ -7,8 +7,7 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
-  ],
-  "env": {
-    "VITE_API_BASE_URL": "https://inventory-management-api.onrender.com"
-  }
+  ]
+  // VITE_API_BASE_URL must be set in Vercel Project Settings > Environment Variables
+  // Do not hardcode production URLs here
 }

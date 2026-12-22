@@ -48,7 +48,7 @@ class InventoryAnalysisRequest(BaseModel):
     product_id: int
     current_stock: int
     reorder_level: int
-    lead_time_days: Optional[int] = None
+    lead_time_days: Optional[int] = Field(None, ge=1, le=365, description="Lead time in days (1-365)")
     forecast_horizon: int = Field(30, ge=7, le=90)
 
 
@@ -140,13 +140,16 @@ async def analyze_product_inventory(
     current_user: dict = Depends(get_current_user)
 ):
     """Analyze inventory risk and get reorder recommendations for a product"""
-    result = optimizer.analyze_product(
-        product_id=request.product_id,
-        current_stock=request.current_stock,
-        reorder_level=request.reorder_level,
-        lead_time_days=request.lead_time_days,
-        forecast_horizon=request.forecast_horizon
-    )
+    try:
+        result = optimizer.analyze_product(
+            product_id=request.product_id,
+            current_stock=request.current_stock,
+            reorder_level=request.reorder_level,
+            lead_time_days=request.lead_time_days,
+            forecast_horizon=request.forecast_horizon
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     # Add product name
     product_info = get_product_info(request.product_id)
@@ -281,19 +284,31 @@ async def train_product_model(
 
 @router.get("/health")
 async def ml_health_check():
-    """Check ML service health"""
+    """Check ML service health - verifies actual dependency availability"""
     import os
+    import importlib.util
+
     model_dir = os.getenv('ML_MODEL_PATH', './models')
     models_exist = os.path.exists(model_dir) and len(os.listdir(model_dir)) > 0
 
+    # Actually verify dependencies can be imported
+    def check_import(module_name: str) -> bool:
+        return importlib.util.find_spec(module_name) is not None
+
+    dependencies = {
+        'scikit_learn': check_import('sklearn'),
+        'xgboost': check_import('xgboost'),
+        'pandas': check_import('pandas'),
+        'numpy': check_import('numpy'),
+        'joblib': check_import('joblib'),
+    }
+
+    all_healthy = all(dependencies.values())
+    status = 'healthy' if all_healthy else 'degraded'
+
     return {
-        'status': 'healthy',
+        'status': status,
         'model_directory': model_dir,
         'models_available': models_exist,
-        'dependencies': {
-            'scikit_learn': True,
-            'xgboost': True,
-            'pandas': True,
-            'numpy': True
-        }
+        'dependencies': dependencies
     }

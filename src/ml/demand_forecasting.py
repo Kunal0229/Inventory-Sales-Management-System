@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .data_preparation import get_product_sales_history, get_products_with_sales
-from .feature_engineering import create_features, create_forecast_features, get_feature_columns
+from .feature_engineering import create_features, create_forecast_features, create_recursive_forecast_features, get_feature_columns
 from .model_training import train_models_for_product, select_best_model
 from .model_evaluation import evaluate_model
 from .model_persistence import (
@@ -108,10 +108,19 @@ class DemandForecaster:
         self,
         product_id: int,
         horizon: int = DEFAULT_FORECAST_HORIZON,
-        days_back: int = 365
+        days_back: int = 365,
+        use_recursive: bool = True
     ) -> dict:
         """
         Generate demand forecast for a product
+
+        Args:
+            product_id: Product to forecast
+            horizon: Forecast horizon in days
+            days_back: Days of history to use
+            use_recursive: If True, use recursive forecasting where predictions
+                          feed into future lag/rolling features. If False, use
+                          static features (all future days use same historical values).
         """
         # Try to load existing model
         best_model_info = get_best_model_for_product(product_id, self.model_dir)
@@ -133,26 +142,27 @@ class DemandForecaster:
         if df is None:
             return self._fallback_forecast(product_id, horizon, days_back, "Insufficient historical data")
 
-        # Create forecast features
-        forecast_df = create_forecast_features(df, horizon)
-
         # Get feature columns used during training
         metadata = load_model_metadata(product_id, model_name, self.model_dir)
         feature_cols = metadata.get('feature_columns') if metadata else get_feature_columns(df)
 
-        # Ensure all features exist
-        for col in feature_cols:
-            if col not in forecast_df.columns:
-                forecast_df[col] = 0
-
-        X_forecast = forecast_df[feature_cols]
-
-        # Generate predictions
-        try:
-            predictions = model.predict(X_forecast)
-            predictions = np.maximum(predictions, 0)  # No negative demand
-        except Exception as e:
-            return self._fallback_forecast(product_id, horizon, days_back, f"Prediction error: {str(e)}")
+        # Generate predictions using recursive or static approach
+        if use_recursive:
+            # Recursive forecasting: each prediction feeds into next day's features
+            forecast_df = create_recursive_forecast_features(df, horizon, model, feature_cols)
+            predictions = forecast_df['predicted_demand'].values
+        else:
+            # Static approach (original behavior)
+            forecast_df = create_forecast_features(df, horizon)
+            for col in feature_cols:
+                if col not in forecast_df.columns:
+                    forecast_df[col] = 0
+            X_forecast = forecast_df[feature_cols]
+            try:
+                predictions = model.predict(X_forecast)
+                predictions = np.maximum(predictions, 0)
+            except Exception as e:
+                return self._fallback_forecast(product_id, horizon, days_back, f"Prediction error: {str(e)}")
 
         # Get historical actuals for comparison
         historical = df[['date', 'quantity_sold']].tail(30).to_dict('records')
@@ -183,7 +193,8 @@ class DemandForecaster:
                 'historical_period_days': 30
             },
             'historical_actuals': historical,
-            'confidence': self._get_confidence_level(df, model_name)
+            'confidence': self._get_confidence_level(df, model_name),
+            'forecast_method': 'recursive' if use_recursive else 'static'
         }
 
     def forecast_all_products(

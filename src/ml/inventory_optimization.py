@@ -62,20 +62,24 @@ class InventoryOptimizer:
         forecast_horizon_days: int = 30
     ) -> float:
         """
-        Calculate recommended reorder quantity:
-        Reorder Quantity = (Demand during lead time + safety stock) - Current Stock
-        But also consider forecast horizon for larger orders
+        Calculate recommended reorder quantity using periodic review (R, S) policy:
+        - Review period = forecast_horizon_days (how often we review inventory)
+        - Order-up-to level = Demand during (Review Period + Lead Time) + Safety Stock
+        - Reorder Quantity = Order-up-to level - Current Stock
+
+        This ensures we order enough to cover demand until the next review + lead time,
+        plus safety stock for variability.
         """
-        demand_during_lead_time = avg_daily_demand * lead_time_days
-        required_stock = demand_during_lead_time + safety_stock
-        reorder_qty = required_stock - current_stock
+        if avg_daily_demand <= 0:
+            return 0.0
 
-        # Also consider forecast horizon demand
-        horizon_demand = avg_daily_demand * forecast_horizon_days
-        if horizon_demand > required_stock:
-            reorder_qty = max(reorder_qty, horizon_demand - current_stock)
+        # Order-up-to level: demand during (review period + lead time) + safety stock
+        order_up_to_level = avg_daily_demand * (forecast_horizon_days + lead_time_days) + safety_stock
 
-        return max(0, reorder_qty)
+        # Reorder quantity = order-up-to level - current stock
+        reorder_qty = order_up_to_level - current_stock
+
+        return max(0.0, reorder_qty)
 
     def calculate_days_until_stockout(
         self,
@@ -138,8 +142,17 @@ class InventoryOptimizer:
         else:
             daily_demand_std = 0
 
-        # Use provided lead time or default
-        lead_time = lead_time_days or self.default_lead_time
+        # Validate and use lead time
+        if lead_time_days is not None:
+            if not isinstance(lead_time_days, int) or lead_time_days <= 0:
+                raise ValueError(f"lead_time_days must be a positive integer, got: {lead_time_days}")
+            if lead_time_days > 365:
+                raise ValueError(f"lead_time_days cannot exceed 365 days, got: {lead_time_days}")
+            lead_time = lead_time_days
+            lead_time_source = 'provided'
+        else:
+            lead_time = self.default_lead_time
+            lead_time_source = 'default'
 
         # Calculate safety stock
         safety_stock = self.calculate_safety_stock(daily_demand_std, lead_time)
@@ -193,7 +206,7 @@ class InventoryOptimizer:
             },
             'assumptions': {
                 'lead_time_days': lead_time,
-                'lead_time_source': 'provided' if lead_time_days else 'default',
+                'lead_time_source': lead_time_source,
                 'safety_stock_z_score': SAFETY_STOCK_Z_SCORE,
                 'service_level': '95%' if SAFETY_STOCK_Z_SCORE == 1.65 else f'{int(SAFETY_STOCK_Z_SCORE * 100)}%'
             }
@@ -216,13 +229,23 @@ class InventoryOptimizer:
             # Try to get lead time from supplier (if available)
             lead_time = product.get('lead_time_days')
 
-            result = self.analyze_product(
-                product_id=product_id,
-                current_stock=current_stock,
-                reorder_level=reorder_level,
-                lead_time_days=lead_time,
-                forecast_horizon=forecast_horizon
-            )
+            try:
+                result = self.analyze_product(
+                    product_id=product_id,
+                    current_stock=current_stock,
+                    reorder_level=reorder_level,
+                    lead_time_days=lead_time,
+                    forecast_horizon=forecast_horizon
+                )
+            except ValueError as e:
+                # Invalid lead time - mark product as failed
+                result = {
+                    'product_id': product_id,
+                    'success': False,
+                    'error': str(e),
+                    'current_stock': current_stock,
+                    'reorder_level': reorder_level
+                }
 
             result['product_name'] = product['name']
             result['category'] = product.get('category')

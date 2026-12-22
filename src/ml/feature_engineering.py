@@ -4,7 +4,7 @@ Creates lag features, rolling averages, and time-based features
 """
 import pandas as pd
 import numpy as np
-from typing import Optional
+from typing import Optional, List, Dict, Any
 
 
 def create_features(df: pd.DataFrame, target_col: str = 'quantity_sold') -> pd.DataFrame:
@@ -88,8 +88,10 @@ def create_forecast_features(
     target_col: str = 'quantity_sold'
 ) -> pd.DataFrame:
     """
-    Create features for future dates for forecasting.
-    Uses the last known values to project forward.
+    Create features for future dates for forecasting (static approach).
+    Uses the last known historical values for all future dates.
+    Note: This does not perform recursive forecasting - all predictions use the same lag/rolling features.
+    For recursive forecasting, use create_recursive_forecast_features.
     """
     df = df.copy()
     df = df.sort_values('date').reset_index(drop=True)
@@ -171,6 +173,146 @@ def create_forecast_features(
         future_df['category_target_mean'] = df['category_target_mean'].iloc[-1]
 
     return future_df
+
+
+def create_recursive_forecast_features(
+    df: pd.DataFrame,
+    forecast_horizon: int,
+    model: Any,
+    feature_cols: List[str],
+    target_col: str = 'quantity_sold'
+) -> pd.DataFrame:
+    """
+    Create features for future dates using recursive forecasting.
+    Each day's prediction is fed back to compute the next day's lag/rolling features.
+    This correctly models the multi-step forecasting where future features depend on predictions.
+
+    Args:
+        df: Historical DataFrame with features already created (output of create_features)
+        forecast_horizon: Number of days to forecast
+        model: Trained model with predict method
+        feature_cols: List of feature column names used by the model
+        target_col: Name of target column
+
+    Returns:
+        DataFrame with forecast_horizon rows, each containing features for that day
+        and a 'predicted_demand' column with the model's prediction
+    """
+    df = df.copy()
+    df = df.sort_values('date').reset_index(drop=True)
+    df['date'] = pd.to_datetime(df['date'])
+
+    # Get static feature values from last row
+    static_features = ['product_id', 'category', 'price', 'reorder_level', 'current_stock']
+    last_row = df.iloc[-1]
+    static_values = {feat: last_row[feat] for feat in static_features if feat in df.columns}
+
+    # Get category target mean if available
+    category_target_mean = None
+    if 'category_target_mean' in df.columns:
+        category_target_mean = df['category_target_mean'].iloc[-1]
+
+    # Initialize with last known target values (for lag/rolling features)
+    # We'll maintain a rolling window of actual + predicted values
+    historical_targets = df[target_col].values.tolist()
+
+    # Result list
+    forecast_rows = []
+    last_date = df['date'].max()
+    current_trend = len(df)
+
+    for day_idx in range(forecast_horizon):
+        forecast_date = last_date + pd.Timedelta(days=day_idx + 1)
+
+        # Build feature row for this day
+        row = {'date': forecast_date}
+
+        # Static features
+        for feat, val in static_values.items():
+            row[feat] = val
+
+        # Time features
+        row['day_of_week'] = forecast_date.dayofweek
+        row['day_of_month'] = forecast_date.day
+        row['week_of_year'] = forecast_date.isocalendar().week
+        row['month'] = forecast_date.month
+        row['quarter'] = forecast_date.quarter
+        row['is_weekend'] = 1 if forecast_date.dayofweek >= 5 else 0
+        row['is_month_start'] = 1 if forecast_date.day <= 5 else 0
+        row['is_month_end'] = 1 if forecast_date.day >= 25 else 0
+
+        row['day_of_week_sin'] = np.sin(2 * np.pi * row['day_of_week'] / 7)
+        row['day_of_week_cos'] = np.cos(2 * np.pi * row['day_of_week'] / 7)
+        row['month_sin'] = np.sin(2 * np.pi * row['month'] / 12)
+        row['month_cos'] = np.cos(2 * np.pi * row['month'] / 12)
+
+        # Trend features
+        row['trend'] = current_trend + day_idx
+        row['trend_squared'] = row['trend'] ** 2
+
+        # Category target mean
+        if category_target_mean is not None:
+            row['category_target_mean'] = category_target_mean
+
+        # Lag features - use historical + previously predicted values
+        all_targets = historical_targets + [r.get('predicted_demand', 0) for r in forecast_rows]
+        lag_periods = [1, 2, 3, 7, 14, 30]
+        for lag in lag_periods:
+            if lag <= len(all_targets):
+                row[f'lag_{lag}'] = all_targets[-lag]
+            else:
+                row[f'lag_{lag}'] = 0
+
+        # Rolling features - compute from available targets
+        windows = [7, 14, 30]
+        for window in windows:
+            if window <= len(all_targets):
+                window_vals = all_targets[-window:]
+                row[f'rolling_mean_{window}'] = np.mean(window_vals)
+                row[f'rolling_std_{window}'] = np.std(window_vals, ddof=1) if len(window_vals) > 1 else 0
+                row[f'rolling_min_{window}'] = np.min(window_vals)
+                row[f'rolling_max_{window}'] = np.max(window_vals)
+            else:
+                window_vals = all_targets
+                row[f'rolling_mean_{window}'] = np.mean(window_vals) if window_vals else 0
+                row[f'rolling_std_{window}'] = np.std(window_vals, ddof=1) if len(window_vals) > 1 else 0
+                row[f'rolling_min_{window}'] = np.min(window_vals) if window_vals else 0
+                row[f'rolling_max_{window}'] = np.max(window_vals) if window_vals else 0
+
+        # EWM features
+        for span in [7, 14, 30]:
+            if span <= len(all_targets):
+                window_vals = np.array(all_targets[-span:])
+                weights = np.exp(np.arange(len(window_vals)) / span)
+                weights = weights / weights.sum()
+                row[f'ewm_{span}'] = np.sum(window_vals * weights)
+            else:
+                window_vals = np.array(all_targets)
+                if len(window_vals) > 0:
+                    weights = np.exp(np.arange(len(window_vals)) / span)
+                    weights = weights / weights.sum()
+                    row[f'ewm_{span}'] = np.sum(window_vals * weights)
+                else:
+                    row[f'ewm_{span}'] = 0
+
+        # Create feature vector for prediction
+        # Ensure all feature columns are present
+        for col in feature_cols:
+            if col not in row:
+                row[col] = 0
+
+        # Make prediction
+        X = pd.DataFrame([row])[feature_cols]
+        try:
+            pred = model.predict(X)[0]
+            pred = max(0, float(pred))  # No negative demand
+        except Exception:
+            pred = 0.0
+
+        row['predicted_demand'] = pred
+        forecast_rows.append(row)
+
+    return pd.DataFrame(forecast_rows)
 
 
 def get_feature_columns(df: pd.DataFrame, exclude_cols: Optional[list] = None) -> list[str]:
