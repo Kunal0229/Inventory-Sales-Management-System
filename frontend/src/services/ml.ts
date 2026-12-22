@@ -39,6 +39,7 @@ export interface ProductForecastResponse {
   historical_actuals: HistoricalActual[];
   confidence: string;
   fallback_reason: string | null;
+  forecast_method?: "recursive" | "static";
   error?: string;
 }
 
@@ -161,7 +162,7 @@ export interface RetrainResponse {
 }
 
 export interface MLHealthResponse {
-  status: string;
+  status: "healthy" | "degraded";
   model_directory: string;
   models_available: boolean;
   dependencies: {
@@ -169,6 +170,7 @@ export interface MLHealthResponse {
     xgboost: boolean;
     pandas: boolean;
     numpy: boolean;
+    joblib: boolean;
   };
 }
 

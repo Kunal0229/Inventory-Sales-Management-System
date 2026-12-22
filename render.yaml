@@ -23,7 +23,10 @@ services:
       - key: JWT_EXPIRE_MINUTES
         value: "60"
       - key: FRONTEND_ORIGIN
-        value: "https://inventory-sales-management-system-8.vercel.app"
+        # Set to your actual Vercel frontend URL in Render Dashboard > Environment Variables
+        # Example: https://your-app.vercel.app
+        # For local dev, use: http://localhost:5177
+        sync: false
       - key: ML_MODEL_PATH
         value: "/opt/render/project/src/models"
       - key: ML_MIN_HISTORY_DAYS
@@ -32,8 +35,8 @@ services:
         value: "7"
       - key: SAFETY_STOCK_Z_SCORE
         value: "1.65"
-    # Optional: Add a persistent disk for ML models
-    # disk:
-    #   name: ml-models
-    #   mountPath: /opt/render/project/src/models
-    #   sizeGB: 1
+    # Persistent disk for ML models (required for model persistence across deploys)
+    disk:
+      name: ml-models
+      mountPath: /opt/render/project/src/models
+      sizeGB: 1

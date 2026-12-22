@@ -61,6 +61,7 @@ export default function AIInventory({ appSettings }: AIInventoryProps) {
   const [forecastHorizon, setForecastHorizon] = useState<ForecastHorizon>(30);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [partialErrors, setPartialErrors] = useState<string[]>([]);
 
   // Data states
   const [forecasts, setForecasts] = useState<AllForecastsResponse | null>(null);
@@ -74,30 +75,69 @@ export default function AIInventory({ appSettings }: AIInventoryProps) {
   const [riskFilter, setRiskFilter] = useState<string[]>(["critical", "high", "medium"]);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" }>({ key: "risk_level", direction: "asc" });
 
-  // Load all data
+  // Load all data with independent error handling per API
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setPartialErrors([]);
 
-    try {
-      const [forecastsData, inventoryData, reorderData, modelsData, healthData] = await Promise.all([
-        getAllForecasts(forecastHorizon, 365, 14),
-        analyzeAllInventory(forecastHorizon),
-        getReorderRecommendations(forecastHorizon, riskFilter),
-        listModels(),
-        checkMLHealth(),
-      ]);
+    // Use Promise.allSettled to handle partial failures gracefully
+    const results = await Promise.allSettled([
+      getAllForecasts(forecastHorizon, 365, 14),
+      analyzeAllInventory(forecastHorizon),
+      getReorderRecommendations(forecastHorizon, riskFilter),
+      listModels(),
+      checkMLHealth(),
+    ]);
 
-      setForecasts(forecastsData);
-      setInventoryAnalysis(inventoryData);
-      setReorderRecommendations(reorderData);
-      setModels(modelsData);
-      setHealth(healthData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load AI inventory data");
-    } finally {
-      setLoading(false);
+    const errors: string[] = [];
+
+    // Handle each result independently
+    if (results[0].status === "fulfilled") {
+      setForecasts(results[0].value);
+    } else {
+      errors.push(`Forecasts: ${results[0].reason?.message || "Failed"}`);
+      setForecasts(null);
     }
+
+    if (results[1].status === "fulfilled") {
+      setInventoryAnalysis(results[1].value);
+    } else {
+      errors.push(`Inventory Risk: ${results[1].reason?.message || "Failed"}`);
+      setInventoryAnalysis(null);
+    }
+
+    if (results[2].status === "fulfilled") {
+      setReorderRecommendations(results[2].value);
+    } else {
+      errors.push(`Reorder: ${results[2].reason?.message || "Failed"}`);
+      setReorderRecommendations(null);
+    }
+
+    if (results[3].status === "fulfilled") {
+      setModels(results[3].value);
+    } else {
+      errors.push(`Models: ${results[3].reason?.message || "Failed"}`);
+      setModels(null);
+    }
+
+    if (results[4].status === "fulfilled") {
+      setHealth(results[4].value);
+    } else {
+      errors.push(`Health: ${results[4].reason?.message || "Failed"}`);
+      setHealth(null);
+    }
+
+    // Only show error if ALL requests failed
+    if (results.every(r => r.status === "rejected")) {
+      setError("All AI services unavailable: " + errors.join(", "));
+    } else if (errors.length > 0) {
+      // Show partial failure warning but don't block the UI
+      setPartialErrors(errors);
+      console.warn("Partial AI data load failures:", errors);
+    }
+
+    setLoading(false);
   }, [forecastHorizon, riskFilter]);
 
   useEffect(() => {
@@ -225,6 +265,38 @@ export default function AIInventory({ appSettings }: AIInventoryProps) {
           )}
         </div>
       </div>
+
+      {/* Partial Errors Warning Banner */}
+      {partialErrors.length > 0 && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-200 shadow-xl shadow-black/20">
+          <div className="flex items-start gap-3">
+            <AlertTriangle size={20} className="shrink-0" />
+            <div className="flex-1">
+              <p className="font-semibold">Partial Data Load Failure</p>
+              <p className="mt-1 text-sm text-amber-300">
+                Some AI data sections could not be loaded. You can still use the available tabs.
+              </p>
+              <details className="mt-2">
+                <summary className="cursor-pointer text-xs text-amber-400 hover:text-amber-300">
+                  View failed sections
+                </summary>
+                <ul className="mt-1 text-xs text-amber-300 space-y-0.5 ml-4 list-disc">
+                  {partialErrors.map((err, i) => (
+                    <li key={i}>{err}</li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+            <button
+              onClick={loadData}
+              className="shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300 hover:bg-amber-500/20 transition"
+            >
+              <RefreshCw size={12} className="inline mr-1" />
+              Retry Failed
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Tab Navigation */}
       <div className="flex gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-1">
