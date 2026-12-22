@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatCurrency, formatDate, formatDateTime, type AppSettings } from "../settings";
-import { API_BASE_URL as API_BASE } from "../config";
+import { API_BASE_URL } from "../config";
 import {
   AlertTriangle,
   BarChart3,

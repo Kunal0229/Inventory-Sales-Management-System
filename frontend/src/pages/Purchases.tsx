@@ -65,8 +65,6 @@ type PurchasesProps = {
   appSettings: AppSettings;
 };
 
-const API = `${API_BASE_URL}/api`;
-
 function Purchases({
   globalSearch = "",
   onGlobalSearchChange,

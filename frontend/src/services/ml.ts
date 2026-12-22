@@ -11,9 +11,7 @@ const ML_BASE_URL = `${API_BASE_URL}/api/ml`;
 
 export interface ForecastPoint {
   date: string;
-  predicted_quantity: number;
-  lower_bound: number;
-  upper_bound: number;
+  predicted_demand: number;
 }
 
 export interface ForecastSummary {
@@ -21,7 +19,8 @@ export interface ForecastSummary {
   avg_daily_predicted: number;
   min_predicted: number;
   max_predicted: number;
-  forecast_horizon: number;
+  avg_daily_historical: number;
+  historical_period_days: number;
 }
 
 export interface HistoricalActual {
@@ -319,8 +318,8 @@ export function getConfidenceColor(confidence: string): string {
 export function formatForecastForChart(forecast: ProductForecastResponse): Array<{
   date: string;
   predicted: number;
-  lower: number;
-  upper: number;
+  lower?: number;
+  upper?: number;
   actual?: number;
 }> {
   const historicalMap = new Map(
@@ -329,9 +328,7 @@ export function formatForecastForChart(forecast: ProductForecastResponse): Array
 
   return forecast.predictions.map((p) => ({
     date: p.date,
-    predicted: p.predicted_quantity,
-    lower: p.lower_bound,
-    upper: p.upper_bound,
+    predicted: p.predicted_demand,
     actual: historicalMap.get(p.date),
   }));
 }

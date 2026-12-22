@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { API_BASE_URL as API_URL } from "../config";
+import { API_BASE_URL } from "../config";
 
 import {
   Truck,

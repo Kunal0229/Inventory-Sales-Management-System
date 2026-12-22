@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: inventory-management-api
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn src.api:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_SSL_CA
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_EXPIRE_MINUTES
+        value: "60"
+      - key: FRONTEND_ORIGIN
+        value: "https://inventory-sales-management-system-8.vercel.app"
+      - key: ML_MODEL_PATH
+        value: "/opt/render/project/src/models"
+      - key: ML_MIN_HISTORY_DAYS
+        value: "14"
+      - key: DEFAULT_LEAD_TIME_DAYS
+        value: "7"
+      - key: SAFETY_STOCK_Z_SCORE
+        value: "1.65"
+    # Optional: Add a persistent disk for ML models
+    # disk:
+    #   name: ml-models
+    #   mountPath: /opt/render/project/src/models
+    #   sizeGB: 1

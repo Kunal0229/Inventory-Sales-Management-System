@@ -1,4 +1,4 @@
-import { API_BASE_URL as API_BASE } from "../config";
+import { API_BASE_URL } from "../config";
 
 export type DashboardProduct = {
   product_id: number;
