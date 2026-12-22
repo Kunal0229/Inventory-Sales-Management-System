@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Eye, EyeOff, LockKeyhole, Mail, Package, ArrowRight, ShieldCheck } from "lucide-react";
-import { API_BASE_URL, setToken } from "../auth";
+import { setToken } from "../auth";
+import { API_BASE_URL } from "../config";
 
 type LoginProps = { onSuccess: () => void; onCreateAccount: () => void };
 
