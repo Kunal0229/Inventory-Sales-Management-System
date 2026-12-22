@@ -1,5 +1,4 @@
-const API_BASE =
-  "https://inventory-sales-management-system-production-a7df.up.railway.app";
+import { API_BASE_URL as API_BASE } from "../config";
 
 export type DashboardProduct = {
   product_id: number;
