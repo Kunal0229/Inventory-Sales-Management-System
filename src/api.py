@@ -35,7 +35,7 @@ app.add_middleware(
     allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1):\d+$",
     allow_origins=[
         origin.strip()
-        for origin in os.getenv("FRONTEND_ORIGIN", "https://inventory-sales-management-system-8.vercel.app").split(",")
+        for origin in os.getenv("FRONTEND_ORIGIN", "").split(",")
         if origin.strip()
     ],
     allow_credentials=True,
