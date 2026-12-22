@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { DEFAULT_APP_SETTINGS, loadSettings, saveSettings, type AppSettings } from "../settings";
+import { API_BASE_URL } from "../config";
 import {
   Bell,
   Check,
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 
 type SettingsState = AppSettings;
-const API_BASE_URL = "https://inventory-sales-management-system-production-a7df.up.railway.app";
+
 
 function Settings() {
   const [settings, setSettings] = useState<SettingsState>(loadSettings);
