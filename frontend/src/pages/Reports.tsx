@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatCurrency, formatDate, formatDateTime, type AppSettings } from "../settings";
+import { API_BASE_URL as API_BASE } from "../config";
 import {
   AlertTriangle,
   BarChart3,
@@ -61,7 +62,7 @@ type ReportsProps = {
   appSettings: AppSettings;
 };
 
-const API_BASE = "https://inventory-sales-management-system-production-a7df.up.railway.app";
+
 
 function Reports({ globalSearch = "", appSettings }: ReportsProps) {
   const [products, setProducts] = useState<Product[]>([]);
