@@ -7,7 +7,7 @@ export type AuthUser = {
   created_at?: string;
 };
 
-export const API_BASE_URL = "https://inventory-sales-management-system-production-a7df.up.railway.app";
+import { API_BASE_URL } from "./config";
 const TOKEN_KEY = "inventory-pro-auth-token";
 const REMEMBER_KEY = "inventory-pro-remember";
 
