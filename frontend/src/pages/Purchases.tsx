@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { emitNotification, formatCurrency, formatDateTime, type AppSettings } from "../settings";
+import { API_BASE_URL } from "../config";
 import {
   AlertTriangle,
   CalendarDays,
@@ -64,7 +65,7 @@ type PurchasesProps = {
   appSettings: AppSettings;
 };
 
-const API = "https://inventory-sales-management-system-production-a7df.up.railway.app/api";
+const API = `${API_BASE_URL}/api`;
 
 function Purchases({
   globalSearch = "",
