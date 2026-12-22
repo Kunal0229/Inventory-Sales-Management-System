@@ -23,9 +23,12 @@
 </p>
 
 <p>
-    <a href="https://inventory-sales-management-system-ymm2.onrender.com">
-        <img src="https://img.shields.io/badge/⚙️_Backend_API-Open_Docs-8B5CF6?style=for-the-badge" alt="Live Demo">
-    </a>
+  <a href="https://inventory-sales-management-system-8.vercel.app">
+    <img src="https://img.shields.io/badge/🌐_Live_Demo-Open_Application-16A34A?style=for-the-badge" alt="Live Application">
+  </a>
+  <a href="https://inventory-sales-management-system-ymm2.onrender.com/docs">
+    <img src="https://img.shields.io/badge/⚙️_Backend_API-Swagger_Docs-8B5CF6?style=for-the-badge" alt="Backend API Documentation">
+  </a>
 </p>
 
 </div>
