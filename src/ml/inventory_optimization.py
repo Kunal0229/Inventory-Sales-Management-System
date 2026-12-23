@@ -266,7 +266,7 @@ class InventoryOptimizer:
                 'high_risk_products': len(high_risk),
                 'products_needing_reorder': len(needs_reorder),
                 'total_reorder_value': sum(
-                    r['recommendation']['recommended_reorder_quantity'] * r.get('price', 0)
+                    float(r['recommendation']['recommended_reorder_quantity']) * float(r.get('price', 0))
                     for r in needs_reorder if r.get('price')
                 )
             },
