@@ -36,6 +36,8 @@ import {
   getReorderRecommendations,
   listModels,
   checkMLHealth,
+  retrainAllModels,
+  trainProductModel,
   type ProductInventoryAnalysis,
   type ModelInfo,
   type AllForecastsResponse,
@@ -43,6 +45,7 @@ import {
   type ReorderRecommendationsResponse,
   type ModelsListResponse,
   type MLHealthResponse,
+  type RetrainResponse,
   getRiskColor,
   getRiskLabel,
   getConfidenceColor,
@@ -357,6 +360,7 @@ export default function AIInventory({ appSettings }: AIInventoryProps) {
       {activeTab === "models" && (
         <ModelsTab
           models={models}
+          onRefresh={loadData}
         />
       )}
     </section>
@@ -1250,9 +1254,54 @@ function ReorderTab({
 
 function ModelsTab({
   models,
+  onRefresh,
 }: {
   models: ModelsListResponse | null;
+  onRefresh: () => void;
 }) {
+  const [training, setTraining] = useState<{
+    status: 'idle' | 'training' | 'success' | 'error';
+    message: string;
+    results?: RetrainResponse;
+  }>({ status: 'idle', message: '' });
+
+  const handleTrainAll = async () => {
+    setTraining({ status: 'training', message: 'Training models for all products...' });
+    try {
+      const result = await retrainAllModels(365);
+      setTraining({
+        status: 'success',
+        message: `Training completed. Retrained at ${new Date(result.retrained_at).toLocaleString()}`,
+        results: result
+      });
+      // onRefresh() will fetch updated models list via loadData()
+      onRefresh();
+    } catch (error: any) {
+      setTraining({
+        status: 'error',
+        message: error.message || 'Training failed. Admin access required.'
+      });
+    }
+  };
+
+  const handleTrainProduct = async (productId: number) => {
+    setTraining({ status: 'training', message: `Training model for product #${productId}...` });
+    try {
+      const result = await trainProductModel(productId, 365);
+      setTraining({
+        status: 'success',
+        message: `Product #${productId} trained successfully.`,
+        results: result
+      });
+      onRefresh();
+    } catch (error: any) {
+      setTraining({
+        status: 'error',
+        message: error.message || `Training failed for product #${productId}. Admin access required.`
+      });
+    }
+  };
+
   if (!models || models.models.length === 0) {
     return (
       <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-8 text-center">
@@ -1261,21 +1310,126 @@ function ModelsTab({
         <p className="mt-2 text-sm text-slate-500">
           Train models using the button below or ensure products have sufficient sales history (14+ days).
         </p>
-        <button
-          className="mt-4 rounded-lg border border-violet-500/30 bg-violet-500/10 px-4 py-2 text-violet-300 hover:bg-violet-500/20 transition"
-        >
-          Train models from API
-        </button>
+        <div className="mt-4 flex flex-col sm:flex-row gap-3 justify-center">
+          <button
+            onClick={handleTrainAll}
+            disabled={training.status === 'training'}
+            className="rounded-lg border border-violet-500/30 bg-violet-500/10 px-4 py-2 text-violet-300 hover:bg-violet-500/20 transition disabled:opacity-50"
+          >
+            {training.status === 'training' ? (
+              <>
+                <RefreshCw size={16} className="inline animate-spin mr-2" />
+                Training...
+              </>
+            ) : (
+              'Train models for all products'
+            )}
+          </button>
+        </div>
+
+        {training.status !== 'idle' && (
+          <div className={`mt-4 p-4 rounded-xl text-sm ${
+            training.status === 'success'
+              ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-300'
+              : training.status === 'error'
+              ? 'bg-red-500/10 border border-red-500/20 text-red-300'
+              : 'bg-violet-500/10 border border-violet-500/20 text-violet-300'
+          }`}>
+            {training.message}
+            {training.results && (
+              <details className="mt-2 text-left text-xs">
+                <summary className="cursor-pointer">View details</summary>
+                <pre className="mt-2 p-2 bg-black/30 rounded overflow-x-auto">
+                  {JSON.stringify(training.results, null, 2)}
+                </pre>
+              </details>
+            )}
+          </div>
+        )}
       </div>
     );
   }
 
   return (
     <div className="space-y-5">
+      {/* Header with training actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h4 className="font-semibold flex items-center gap-2">
+            <Target size={18} className="text-violet-400" />
+            Trained Models ({models.models.length})
+          </h4>
+          <p className="mt-1 text-sm text-slate-400">
+            Click on a model card to retrain individual product
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={handleTrainAll}
+            disabled={training.status === 'training'}
+            className="rounded-lg border border-violet-500/30 bg-violet-500/10 px-4 py-2 text-violet-300 hover:bg-violet-500/20 transition disabled:opacity-50"
+          >
+            {training.status === 'training' ? (
+              <>
+                <RefreshCw size={16} className="inline animate-spin mr-2" />
+                Training...
+              </>
+            ) : (
+              <>
+                <Brain size={16} className="inline mr-2" />
+                Retrain All
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Training status banner */}
+      {training.status !== 'idle' && (
+        <div className={`rounded-xl p-4 ${
+          training.status === 'success'
+            ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-300'
+            : training.status === 'error'
+            ? 'bg-red-500/10 border border-red-500/20 text-red-300'
+            : 'bg-violet-500/10 border border-violet-500/20 text-violet-300'
+        }`}>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium">
+                {training.status === 'training' ? 'Training in progress...' :
+                 training.status === 'success' ? 'Training successful!' : 'Training failed'}
+              </p>
+              <p className="text-sm mt-1">{training.message}</p>
+            </div>
+            {training.status !== 'training' && (
+              <button
+                onClick={() => setTraining({ status: 'idle', message: '' })}
+                className="text-xs underline hover:no-underline"
+              >
+                Dismiss
+              </button>
+            )}
+          </div>
+          {training.results && (
+            <details className="mt-3 text-left text-xs">
+              <summary className="cursor-pointer opacity-80 hover:opacity-100">View training details</summary>
+              <pre className="mt-2 p-2 bg-black/30 rounded overflow-x-auto max-h-40 overflow-y-auto">
+                {JSON.stringify(training.results, null, 2)}
+              </pre>
+            </details>
+          )}
+        </div>
+      )}
+
       {/* Models Overview */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {models.models.map((model) => (
-          <ModelCard key={`${model.product_id}-${model.model_name}`} model={model} />
+          <ModelCard
+            key={`${model.product_id}-${model.model_name}`}
+            model={model}
+            onRetrain={() => handleTrainProduct(model.product_id)}
+            disabled={training.status === 'training'}
+          />
         ))}
       </div>
 
@@ -1330,8 +1484,12 @@ function ModelsTab({
 
 function ModelCard({
   model,
+  onRetrain,
+  disabled = false,
 }: {
   model: ModelInfo;
+  onRetrain?: () => void;
+  disabled?: boolean;
 }) {
   const wape = model.test_metrics.wape || 0;
   const confidence = wape < 0.1 ? "high" : wape < 0.2 ? "medium" : wape < 0.5 ? "low" : "poor";
@@ -1364,8 +1522,19 @@ function ModelCard({
         <ModelMetric label="Test" value={String(model.test_size)} />
       </div>
 
-      <div className="mt-4 pt-4 border-t border-white/10">
+      <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
         <p className="text-xs text-slate-500">Saved: {new Date(model.saved_at).toLocaleString()}</p>
+        {onRetrain && (
+          <button
+            onClick={onRetrain}
+            disabled={disabled}
+            className="rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-xs text-violet-300 hover:bg-violet-500/20 transition disabled:opacity-50"
+            title="Retrain this product's model"
+          >
+            <RefreshCw size={12} className={disabled ? "inline animate-spin mr-1" : "inline mr-1"} />
+            Retrain
+          </button>
+        )}
       </div>
     </div>
   );

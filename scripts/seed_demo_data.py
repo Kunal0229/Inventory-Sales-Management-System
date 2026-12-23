@@ -12,7 +12,7 @@ SAFETY FEATURES:
 - Defaults to --dry-run mode (no data written)
 - Requires explicit --apply flag to insert data
 - Requires ALLOW_DEMO_DATA_SEED=true environment variable
-- Uses transactions with rollback on failure
+- Uses single transaction for complete seed process (rollback on failure)
 - Idempotent: prevents duplicate insertion
 - Never deletes or modifies existing real data
 - Uses parameterized SQL queries
@@ -368,7 +368,11 @@ class DemoDataSeeder:
             self.conn.close()
 
     def _execute(self, query: str, params: Tuple = None, fetch: bool = False):
-        """Execute a query with proper error handling."""
+        """Execute a query with proper error handling.
+
+        In dry-run mode: simulates execution without database changes.
+        In apply mode: executes within the transaction (no auto-commit).
+        """
         if self.dry_run:
             print(f"[DRY-RUN] {query % params if params else query}")
             if fetch:
@@ -382,11 +386,10 @@ class DemoDataSeeder:
             self.cursor.execute(query, params)
             if fetch:
                 return self.cursor.fetchall()
-            self.conn.commit()
+            # NO commit here - all commits happen in run() after all operations succeed
             return self.cursor.lastrowid
         except Error as e:
-            if not self.dry_run:
-                self.conn.rollback()
+            # Rollback will be handled by run()
             raise
 
     def _check_existing_demo_data(self) -> bool:
