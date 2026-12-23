@@ -86,7 +86,8 @@ class DemandForecaster:
                 'train_size': results['train_size'],
                 'test_size': results['test_size'],
                 'feature_columns': results['feature_columns'],
-                'cv_scores': results['models'][best_name]['cv_scores']
+                'cv_scores': results['models'][best_name]['cv_scores'],
+                'test_metrics': results['models'][best_name]['test_metrics']
             }
         )
 
